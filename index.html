@@ -1,0 +1,1628 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<!-- ホーム画面に追加したときアプリとして全画面で開くための指定 -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="イカツムゾ">
+<meta name="theme-color" content="#061420">
+<title>ウミデイカツムゾ</title>
+<style>
+  :root{
+    --tank:#0c2a3d; --tank2:#071e2d;
+    --glass:rgba(120,215,235,.22);
+    --biolum:#5ff0e0; --coral:#ff7a59;
+    --sand:#eee6d3; --dim:#7fa3b5;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    margin:0;
+    background:radial-gradient(120% 80% at 50% -10%, #10405c 0%, #061420 55%, #03090f 100%);
+    color:var(--sand);
+    font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",sans-serif;
+    display:flex;flex-direction:column;align-items:center;
+    padding:10px 10px 16px;gap:8px;min-height:100%;overflow-x:hidden;
+  }
+  .head{width:100%;max-width:400px;display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+  h1{
+    margin:0;font-size:21px;font-weight:800;line-height:1.1;letter-spacing:.09em;
+    background:linear-gradient(180deg,#fff 0%,var(--biolum) 70%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .tag{margin:5px 0 0;font-size:11px;color:var(--dim);letter-spacing:.14em}
+  .gauge{text-align:right;flex:0 0 auto}
+  .gauge .lbl{font-size:10px;letter-spacing:.22em;color:var(--dim)}
+  .num{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+  .score{font-size:30px;font-weight:700;line-height:1.05;color:#fff}
+  .best{font-size:11px;color:var(--biolum);opacity:.85}
+
+  .stage{position:relative;width:100%;max-width:400px}
+  canvas#game{
+    display:block;width:100%;aspect-ratio:360/580;border-radius:14px;
+    background:linear-gradient(180deg,var(--tank) 0%,var(--tank2) 60%,#04121c 100%);
+    box-shadow:inset 0 0 0 1px var(--glass), inset 0 24px 60px rgba(0,0,0,.45), 0 18px 40px rgba(0,0,0,.5);
+    touch-action:none;cursor:crosshair;
+  }
+  .bar{
+    width:100%;max-width:400px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+    padding:7px 10px;border-radius:11px;
+    background:rgba(255,255,255,.04);border:1px solid rgba(120,215,235,.14);
+  }
+  .bar .cap{font-size:10px;letter-spacing:.2em;color:var(--dim)}
+  canvas#next{width:46px;height:46px;display:block}
+  .bar .name{font-size:13px;font-weight:700}
+  .bar .spacer{flex:1}
+  .bar input[type=range]{width:76px;accent-color:var(--biolum);height:18px}
+  button{
+    font:inherit;font-size:12px;color:var(--sand);
+    background:rgba(120,215,235,.1);border:1px solid rgba(120,215,235,.3);
+    border-radius:8px;padding:7px 11px;cursor:pointer;
+  }
+  button:hover{background:rgba(120,215,235,.2)}
+  button.off{opacity:.5}
+  button.ghost{
+    margin-top:2px;font-size:11px;padding:6px 16px;
+    background:transparent;border-color:rgba(255,255,255,.12);color:rgba(127,163,181,.75);
+  }
+  button.ghost:hover{background:rgba(255,255,255,.05);color:var(--sand)}
+  button.ghost.warn{border-color:var(--coral);color:var(--coral);background:rgba(255,122,89,.08)}
+  .hint strong{color:var(--biolum);font-weight:700}
+  button:focus-visible{outline:2px solid var(--biolum);outline-offset:2px}
+  canvas#chain{width:100%;max-width:400px;height:48px;display:block;opacity:.95}
+  .hint{max-width:400px;font-size:11px;color:var(--dim);line-height:1.6;text-align:center;margin:0}
+  kbd{font-family:inherit;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:4px;padding:0 4px}
+
+  details.tune{
+    width:100%;max-width:400px;border-radius:11px;
+    background:rgba(255,255,255,.035);border:1px solid rgba(120,215,235,.14);font-size:12px;
+  }
+  details.tune summary{
+    padding:9px 12px;cursor:pointer;letter-spacing:.06em;color:var(--biolum);
+    list-style:none;display:flex;justify-content:space-between;align-items:center;
+  }
+  details.tune summary::-webkit-details-marker{display:none}
+  details.tune summary::after{content:'▾';opacity:.6;font-size:11px}
+  details.tune[open] summary::after{content:'▴'}
+  .rows{padding:2px 12px 12px;display:flex;flex-direction:column;gap:9px}
+  .rows label{display:grid;grid-template-columns:96px 1fr 44px;align-items:center;gap:8px;color:var(--dim)}
+  .rows input[type=range]{width:100%;accent-color:var(--biolum);height:18px}
+  .rows .val{text-align:right;color:var(--sand);font-size:11px}
+  .rows label.lead>span{color:var(--biolum)}
+  .presets{display:flex;gap:6px;flex-wrap:wrap}
+  .presets button{font-size:11px;padding:6px 9px}
+  .presets button.on{background:var(--biolum);border-color:transparent;color:#062028;font-weight:700}
+  hr.sep{border:0;border-top:1px solid rgba(120,215,235,.14);margin:3px 0}
+  table.mat{width:100%;border-collapse:collapse;font-size:10.5px;color:var(--dim)}
+  table.mat th{font-weight:400;text-align:right;padding:3px 2px;border-bottom:1px solid rgba(120,215,235,.16);letter-spacing:.04em}
+  table.mat th:first-child{text-align:left}
+  table.mat td{padding:2.5px 2px;text-align:right;border-bottom:1px solid rgba(255,255,255,.04)}
+  table.mat td:first-child{text-align:left;color:var(--sand)}
+  table.mat tr:last-child td{color:var(--coral)}
+
+  table.dex{width:100%;border-collapse:collapse;font-size:11px}
+  table.dex td{padding:3.5px 3px;border-bottom:1px solid rgba(255,255,255,.05);vertical-align:middle}
+  table.dex td.no{width:22px;color:var(--biolum);font-size:10px}
+  table.dex td.dep{text-align:right;width:46px;color:var(--dim);font-size:10px}
+  table.dex td.sci{font-style:italic;color:var(--dim);font-size:10px}
+  table.dex tr.unk td{color:rgba(127,163,181,.4)}
+  table.dex tr.unk td.no{color:rgba(127,163,181,.35)}
+  table.dex tr.got td.nm{color:var(--sand)}
+  table.dex tr:last-child.got td.nm{color:var(--coral);font-weight:700}
+  /* 採集済みの行は押すと解説が開く。未採集の行は押せない */
+  table.dex tr.clk{cursor:pointer}
+  table.dex tr.clk:hover td{background:rgba(120,215,235,.07)}
+  table.dex tr.clk td.nm::after{content:' ▾';font-size:8px;color:var(--biolum);opacity:.55}
+  table.dex tr.clk.open td.nm::after{content:' ▴'}
+  table.dex tr.det td{
+    padding:0 3px 11px;border-bottom:1px solid rgba(255,255,255,.05);
+    color:var(--dim);font-size:10.5px;line-height:1.75;
+  }
+  table.dex tr.det .real{
+    margin-top:6px;padding-top:5px;border-top:1px dashed rgba(120,215,235,.2);
+    color:var(--biolum);opacity:.85;font-size:10px;
+  }
+  table.dex tr.det .real b{font-weight:400;color:var(--dim)}
+  .dexfoot{display:flex;justify-content:flex-end;margin-top:2px}
+
+  .label{
+    background:linear-gradient(180deg,#f4eddb,#e7dcc2);
+    color:#16323f;padding:13px 17px 12px;border-radius:2px;
+    border:1px solid #c9bd9c;outline:1px solid rgba(255,255,255,.5);outline-offset:-4px;
+    box-shadow:0 10px 26px rgba(0,0,0,.5);
+    transform:rotate(-1.2deg);text-align:left;min-width:214px;
+  }
+  .label .lcap{font-size:8px;letter-spacing:.3em;color:#6d7f88;font-family:ui-monospace,monospace}
+  .label .lno{font-size:10px;letter-spacing:.14em;color:#8a6a3a;margin-top:5px}
+  .label .lname{font-size:19px;font-weight:800;line-height:1.2;letter-spacing:.03em}
+  .label .lsci{font-size:10.5px;font-style:italic;color:#5d6f78;margin-top:1px}
+  .label hr{border:0;border-top:1px solid rgba(22,50,63,.18);margin:9px 0 8px}
+  .label dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:11px}
+  .label dt{color:#6d7f88}
+  .label dd{margin:0;text-align:right;font-weight:700}
+  .label .lfoot{margin-top:9px;font-size:8px;letter-spacing:.18em;color:#8b9aa1;text-align:right}
+
+  .over{
+    position:absolute;inset:0;border-radius:14px;
+    background:rgba(4,12,20,.82);backdrop-filter:blur(3px);
+    display:none;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+    text-align:center;padding:20px;
+  }
+  .over.on{display:flex}
+  .over h2{margin:0 0 4px;font-size:16px;letter-spacing:.12em;color:var(--coral)}
+  .over button{margin-top:10px;font-size:14px;padding:10px 20px;background:var(--coral);border-color:transparent;color:#20100b;font-weight:700}
+  /* ノッチやホームバーに重ならないようにする（対応端末のみ効く） */
+  @supports (padding: max(0px)){
+    body{ padding-top:max(10px, env(safe-area-inset-top));
+          padding-bottom:max(16px, env(safe-area-inset-bottom)); }
+  }
+  @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+
+<div class="head">
+  <div>
+    <h1>ウミデイカツムゾ</h1>
+    <p class="tag">〜 深海1000mの進化 〜</p>
+  </div>
+  <div class="gauge">
+    <div class="lbl">SCORE</div>
+    <div class="score num" id="score">0</div>
+    <div class="best num" id="best">BEST 0</div>
+  </div>
+</div>
+
+<div class="stage">
+  <canvas id="game"></canvas>
+  <div class="over" id="over">
+    <h2>水槽があふれた</h2>
+    <div class="label">
+      <div class="lcap num">SPECIMEN RECORD</div>
+      <div class="lno num" id="spNo">No.01</div>
+      <div class="lname" id="spName">プランクトン</div>
+      <div class="lsci" id="spSci">Zooplankton spp.</div>
+      <hr>
+      <dl>
+        <dt>採集深度</dt><dd class="num" id="spDep">0 m</dd>
+        <dt>記録</dt><dd class="num" id="spScore">0</dd>
+        <dt>採集日</dt><dd class="num" id="spDate">-</dd>
+      </dl>
+      <div class="lfoot">ウミデイカツムゾ 深海調査記録</div>
+    </div>
+    <button id="retry">もう一度もぐる</button>
+  </div>
+</div>
+
+<div class="bar">
+  <button id="bgm">BGM ON</button>
+  <input type="range" id="bgmVol" min="0" max="1" step="0.05" value="0.8" aria-label="BGM音量">
+  <span class="spacer"></span>
+  <button id="mute">効果音 ON</button>
+  <input type="range" id="sfxVol" min="0" max="1" step="0.05" value="0.8" aria-label="効果音音量">
+</div>
+
+<details class="tune">
+  <summary>手触りのチューニング</summary>
+  <div class="rows">
+    <div class="presets" id="presets">
+      <button data-p="suika" class="on">スイカゲーム風</button>
+      <button data-p="flat">個体差なし（比較用）</button>
+      <button data-p="loud">個体差を強調</button>
+      <button data-p="stone">石っぽく</button>
+    </div>
+    <label class="lead"><span>個体差の強さ</span><input type="range" id="s_mix" min="0" max="1.8" step="0.05"><span class="val num" id="v_mix"></span></label>
+    <hr class="sep">
+    <label>反発（全体）<input type="range" id="s_restM" min="0" max="2" step="0.05"><span class="val num" id="v_restM"></span></label>
+    <label>摩擦（全体）<input type="range" id="s_fricM" min="0" max="2" step="0.05"><span class="val num" id="v_fricM"></span></label>
+    <label>水の抵抗<input type="range" id="s_dragM" min="0" max="2" step="0.05"><span class="val num" id="v_dragM"></span></label>
+    <label>変形（ぷに）<input type="range" id="s_sqM" min="0" max="2" step="0.05"><span class="val num" id="v_sqM"></span></label>
+    <label>重力<input type="range" id="s_grav" min="700" max="2800" step="25"><span class="val num" id="v_grav"></span></label>
+    <hr class="sep">
+    <div id="matTable"></div>
+  </div>
+</details>
+
+<canvas id="chain" width="720" height="96"></canvas>
+
+<details class="tune" id="dexPanel">
+  <summary>深海生物図鑑 <span class="num" id="dexCount">0 / 11</span></summary>
+  <div class="rows">
+    <div id="dex"></div>
+    <div class="dexfoot"><button id="dexReset" class="ghost">図鑑を消去</button></div>
+  </div>
+</details>
+
+<p class="hint">
+  タップ／クリックで落下。<kbd>←</kbd><kbd>→</kbd>で移動、<kbd>Space</kbd>で落下。<br>
+  次に落ちるイカは<strong>水槽の右上</strong>で待機中。同じ種同士がぶつかると進化し、図鑑に登録されます。<br>
+  BGMは深く潜るほど（＝山が育つほど）暗く沈み、危ないときは軋みます。
+</p>
+
+<button id="reset" class="ghost">やり直す</button>
+
+<script>
+(function(){
+"use strict";
+
+/* ───────── 定数 ───────── */
+const W = 360, H = 580;
+const LINE = 100;
+const ITER = 8, SUB = 2;
+const MAXV = 1500, MAXW = 22;
+const HOLD_Y = 54, COOLDOWN = 0.38;
+/* 矢印キーで狙いを動かす速さ（px/秒）と、一瞬だけ押したときに必ず動く量。
+   OS のキーリピートは「1回押す→約0.5秒待つ→連射」で押し始めの速度が一定にならないため、
+   リピートに頼らず毎フレーム動かしている。AIM_TAP は約1フレーム分で、
+   キーを押して離すのがフレームの隙間に収まったときでも反応させるための保険。 */
+const AIM_SPEED = 150, AIM_TAP = 2;
+
+const TIERS = [
+  {n:'プランクトン',  r:13, c:'#a8ecc4', d:'#4fae82', k:'plankton'},
+  {n:'オキアミ',      r:17, c:'#ffdcbb', d:'#dd8a55', k:'krill'},
+  {n:'サクラエビ',    r:21, c:'#ff9d80', d:'#cb4f38', k:'shrimp'},
+  {n:'イワシ',        r:26, c:'#c3d9f0', d:'#6a8fb8', k:'fish'},
+  /* sh = シルエット定義：ml 胴の長さ / mw 胴の半幅 / fin ヒレ形 / finSz ヒレ大きさ
+                          arms 腕の本数 / armLen 腕の長さ / club 長い触腕2本 / eye 目の大きさ */
+  {n:'ホタルイカ',    r:31, c:'#8fe8ff', d:'#2b9dc6', k:'squid', glow:true,
+   sh:{ml:.82, mw:.64, fin:'round',   finSz:.85, arms:6, armLen:.76, armW:.15, club:0, eye:.19, stripe:0, photo:1}},
+  {n:'ヤリイカ',      r:37, c:'#ffc6d6', d:'#d2648a', k:'squid',
+   sh:{ml:1.15,mw:.42, fin:'lance',   finSz:1.0, arms:5, armLen:.98, armW:.10, club:1, eye:.13, stripe:2}},
+  {n:'スルメイカ',    r:43, c:'#e8c481', d:'#a2702f', k:'squid',
+   sh:{ml:1.00,mw:.56, fin:'tri',     finSz:.95, arms:5, armLen:.94, armW:.13, club:1, eye:.15, stripe:3}},
+  {n:'コウイカ',      r:49, c:'#cdbaf3', d:'#7f63c2', k:'squid',
+   sh:{ml:.78, mw:.82, fin:'skirt',   finSz:.9,  arms:6, armLen:.70, armW:.18, club:0, eye:.18, stripe:5}},
+  {n:'アオリイカ',    r:56, c:'#93e8ce', d:'#33a087', k:'squid',
+   sh:{ml:.94, mw:.70, fin:'skirt',   finSz:1.55,arms:5, armLen:.88, armW:.14, club:0, eye:.23, stripe:1}},
+  {n:'ソデイカ',      r:63, c:'#f2789b', d:'#a82b52', k:'squid',
+   sh:{ml:1.02,mw:.54, fin:'diamond', finSz:1.8, arms:5, armLen:.92, armW:.13, club:1, eye:.15, stripe:0}},
+  {n:'ダイオウイカ',  r:70, c:'#f0685a', d:'#8f2626', k:'squid', boss:true,
+   sh:{ml:1.18,mw:.48, fin:'tri',     finSz:.75, arms:5, armLen:1.02,armW:.11, club:1, eye:.26, stripe:0, sucker:1}}
+];
+const LAST = TIERS.length - 1;
+const SPAWN_W = [30,26,20,14,10];
+/* 図鑑データ
+   sci  … 学名（すべて実在の二名法）
+   dep  … この水槽での採集深度（m）。11段階の進行を見せるための配分で、実際の生息深度ではない
+   real … 実際の生息深度。dep と食い違う種（コウイカ・アオリイカは浅い海の生き物）が
+          あるため、隠さず並べて見せる。「採集記録」と「本来の棲み分け」の対比になる
+   desc … 解説。実在の生物として通用する範囲の、よく知られた事実だけを書くこと */
+const SPEC = [
+  {sci:'Zooplankton spp.',        dep:0,    real:'表層〜深海（種によりさまざま）',
+   desc:'「プランクトン」は分類名ではなく、自力で潮流に逆らえず漂って暮らす生物の総称。カイアシ類やクラゲの仲間、魚の稚魚まで含まれる。海の食物連鎖の土台であり、昼は深みに沈んで夜に浮上する日周鉛直移動を行うものが多い。'},
+  {sci:'Euphausia pacifica',      dep:50,   real:'0〜300m（昼は深く、夜は浅く）',
+   desc:'和名ツノナシオキアミ。エビに似るがまったく別のグループに属する。北太平洋に巨大な群れをつくり、クジラや魚を支える餌となる。胸に並んだ発光器から青白い光を放つ。'},
+  {sci:'Lucensosergia lucens',    dep:120,  real:'昼は200〜300m、夜は表層近く',
+   desc:'体全体が桜色に透ける小型のエビ。体側に無数の発光器を備え、群れが青く光る。昼は深みに、夜は浅い層へ上がってくる。日本では駿河湾がほぼ唯一の漁場として知られる。'},
+  {sci:'Sardinops melanostictus', dep:200,  real:'表層〜200m',
+   desc:'和名マイワシ。体側に並ぶ黒い斑点が名の由来。大きな群れをつくって泳ぎ、ほとんどの海の捕食者を支える。漁獲量が数十年の周期で激しく増減することでも知られる。'},
+  {sci:'Watasenia scintillans',   dep:300,  real:'200〜600m',
+   desc:'体長7cmほどの小さなイカ。全身に約1000個の発光器を持ち、とくに腕の先の3個を強く光らせる。春、富山湾では産卵のため接岸した群れが青い帯となって見られる。イカとしては珍しく、色を見分ける目を持つとされる。'},
+  {sci:'Heterololigo bleekeri',   dep:400,  real:'30〜200m',
+   desc:'槍の穂先のように細長い胴が名の由来。オスはメスより大きく、いっそう細長く育つ。冬から春にかけて浅場へ寄り、岩や海藻に房状の卵を産みつける。'},
+  {sci:'Todarodes pacificus',     dep:520,  real:'表層〜500m',
+   desc:'日本でもっとも漁獲量の多いイカ。日本海と太平洋を大きく回遊し、寿命はおよそ1年で、産卵を終えると死ぬ。名は乾物の「するめ」に由来する。'},
+  {sci:'Sepia esculenta',         dep:640,  real:'10〜100m（浅い海の生き物）',
+   desc:'胴の中に「甲」と呼ばれる石灰質の板を持ち、内部の気体の量を変えて浮力を調節する。体表の色素胞を伸縮させ、体色と模様を一瞬で変える。吐く墨は粘りが強く、水中で自分の形にとどまって身代わりになる。'},
+  {sci:'Sepioteuthis lessoniana', dep:760,  real:'1〜30m の藻場（浅い海の生き物）',
+   desc:'胴の全長を縁取る大きなヒレが特徴で、泳ぐというより羽ばたくように進む。春から夏、浅い藻場のホンダワラなどに房状の卵を産みつける。イカの中でも大きな目を持ち、視覚に頼って狩りをする。'},
+  {sci:'Thysanoteuthis rhombus',  dep:880,  real:'表層〜600m',
+   desc:'胴とヒレが合わさって菱形をつくることから、英名は diamond squid。外套長1m、重さ20kgを超える大型種。世界の暖かい海に広く分布し、雌雄がペアで行動していることが多い。'},
+  {sci:'Architeuthis dux',        dep:1000, real:'300〜1000m',
+   desc:'現生では最大級の無脊椎動物。触腕を含めた全長は10mを超える。直径25cmに達する目は動物界でも最大級で、暗闇でわずかな光をとらえる。2012年、小笠原沖で自然のまま泳ぐ姿がはじめて撮影された。'}
+];
+const pad2 = i => ('0' + i).slice(-2);
+
+/* ───────── 材質：段階ごとに違う手触り ───────── */
+const MAT_RANGE = {
+  den : [1.00, 1.50],
+  e   : [0.34, 0.05],
+  thr : [  50,  190],
+  fr  : [0.14, 0.44],
+  roll: [0.82, 0.24],
+  drag: [3.40, 0.30],
+  sq  : [0.40, 1.50]
+};
+const PHYS = {mix:1.0, restM:1, fricM:1, dragM:1, sqM:1, grav:1500};
+const PRESETS = {
+  suika: {mix:1.00, restM:1,   fricM:1,   dragM:1,   sqM:1,   grav:1500},
+  flat:  {mix:0.00, restM:1,   fricM:1,   dragM:1,   sqM:1,   grav:1500},
+  loud:  {mix:1.70, restM:1.1, fricM:1,   dragM:1.2, sqM:1.2, grav:1500},
+  stone: {mix:0.55, restM:.15, fricM:1.5, dragM:.35, sqM:0,   grav:2000}
+};
+
+let MATS = [];
+function buildMats(){
+  MATS = TIERS.map((t, i) => {
+    const u = i / LAST;
+    const M = (pair) => {
+      const lo = pair[0], hi = pair[1], mean = (lo + hi) / 2;
+      return mean + (lo + (hi - lo) * u - mean) * PHYS.mix;
+    };
+    const r = t.r;
+    const den = Math.max(.2, M(MAT_RANGE.den));
+    return {
+      den, m: den * r * r,
+      e   : Math.max(0, M(MAT_RANGE.e) * PHYS.restM),
+      thr : Math.max(0, M(MAT_RANGE.thr)),
+      fr  : Math.max(0, M(MAT_RANGE.fr) * PHYS.fricM),
+      roll: Math.min(.99, Math.max(0, M(MAT_RANGE.roll))),
+      drag: Math.max(0, M(MAT_RANGE.drag) * PHYS.dragM),
+      sq  : Math.max(0, M(MAT_RANGE.sq) * PHYS.sqM)
+    };
+  });
+  for(const b of balls) applyMat(b);
+  drawMatTable();
+}
+function applyMat(b){
+  const m = MATS[b.tier].m;
+  b.m = m; b.invM = 1/m; b.invI = 2/(m*b.r*b.r);
+}
+
+/* ───────── DOM ───────── */
+const cv = document.getElementById('game');
+const ctx = cv.getContext('2d');
+const cctx = document.getElementById('chain').getContext('2d');
+const elScore = document.getElementById('score');
+const elBest  = document.getElementById('best');
+const elOver = document.getElementById('over');
+const elDex = document.getElementById('dex');
+const elDexCount = document.getElementById('dexCount');
+const elMatTable = document.getElementById('matTable');
+
+function fit(){
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = W * dpr; cv.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+fit();
+window.addEventListener('resize', fit);
+
+/* ───────── 状態 ─────────
+   maxTier は「今回の潜航」の最高到達段階。リセットで 0 に戻る。
+   dexMax は「通算」で採集した最高段階。図鑑と一覧はこちらを見る。
+   段階は必ず下から順にしか解放されない（tier k を作るには tier k-1 が2個必要で、
+   降ってくるのは 0〜4 だけ）ので、採集済みは最高段階の番号ひとつで表せる。
+   -1 は「まだ何も採集していない」。0 はプランクトン採集済みなので、
+   空の状態を表すには 0 ではなく -1 が要る。 */
+let balls = [], parts = [], bubbles = [];
+let score = 0, best = 0, maxTier = 0, dexMax = -1;
+let held = null, nextTier = 0, nextPop = 0, aim = W/2, cooldown = 0;
+let over = false, warn = 0, time = 0, lastThud = 0, lastState = 0;
+
+/* ───────── 通算の記録の保存 ─────────
+   ローカルで直接開く運用に移ったので localStorage が使える（旧 §1-5 の制約は解けた）。
+   保存が拒否される環境（プライベートウィンドウ等）でも遊べるよう、失敗は握りつぶして
+   その回かぎりの記録として動かす。 */
+const SAVE_KEY = 'umide-ika-tsumuzo.v1';
+function load(){
+  try{
+    const s = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
+    if(typeof s.best === 'number') best   = Math.max(0, s.best|0);
+    if(typeof s.dex  === 'number') dexMax = Math.min(LAST, Math.max(-1, s.dex|0));
+  }catch(e){}
+}
+function save(){
+  try{
+    localStorage.setItem(SAVE_KEY, JSON.stringify({best, dex:dexMax}));
+  }catch(e){}
+}
+load();
+
+function pickTier(){
+  const total = SPAWN_W.reduce((a,b)=>a+b,0);
+  let r = Math.random()*total;
+  for(let i=0;i<SPAWN_W.length;i++){ r -= SPAWN_W[i]; if(r<=0) return i; }
+  return 0;
+}
+function makeBall(tier,x,y,vx,vy,ang){
+  const t = TIERS[tier];
+  const b = {tier, r:t.r, x, y, vx:vx||0, vy:vy||0,
+             m:1, invM:1, invI:1, angle:ang||0, w:0,
+             phase:Math.random()*6.28, age:0, danger:0, pop:0,
+             sq:0, sqV:0, sqAng:0, dead:false};
+  applyMat(b);
+  return b;
+}
+function reset(){
+  balls = []; parts = []; score = 0; maxTier = 0;
+  over = false; warn = 0; cooldown = 0;
+  nextTier = pickTier(); held = {tier:pickTier()};
+  aim = W/2;
+  nextPop = 0;
+  elOver.classList.remove('on');
+  if(typeof disarm === 'function') disarm();
+  Music.surface();
+  paintUI();
+}
+function paintUI(){
+  elScore.textContent = score.toLocaleString();
+  elBest.textContent = 'BEST ' + best.toLocaleString();
+}
+
+/* ───────── 音の土台 ─────────
+   SFX_GAIN は BGM 側の BGM_GAIN（2.8）と対になる効果音バスの倍率。
+   ここが 1 のままだと BGM だけが増幅され、合体音がドローンに埋もれて聞こえない。
+   連鎖合体で音が重なっても割れないよう、BGM と同じく最終段にリミッターを置く。 */
+const SFX_GAIN = 1.7;
+let AC = null, sfxBus = null, sfxVol = .8;
+function audio(){
+  if(AC !== null) return AC;
+  try{
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    AC = new Ctx();
+    sfxBus = AC.createGain();
+    sfxBus.gain.value = sfxVol * SFX_GAIN;
+    const lim = AC.createDynamicsCompressor();
+    lim.threshold.value = -8; lim.knee.value = 6;
+    lim.ratio.value = 8;      lim.attack.value = .003; lim.release.value = .12;
+    sfxBus.connect(lim); lim.connect(AC.destination);
+  }catch(e){ AC = false; }
+  return AC;
+}
+let muted = false;
+function beep(freq, dur, type, vol){
+  if(muted) return;
+  const ac = audio(); if(!ac) return;
+  try{
+    const t0 = ac.currentTime;
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type||'sine'; o.frequency.value = freq;
+    /* 5msの立ち上がりを付ける。0から一気に鳴らすと「プツ」と鳴り、
+       音量を上げるほどそれが目立つため */
+    g.gain.setValueAtTime(.0001, t0);
+    g.gain.linearRampToValueAtTime(vol||.05, t0 + .005);
+    g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+    o.connect(g); g.connect(sfxBus);
+    o.start(t0);
+    o.stop(t0 + dur + .02);
+  }catch(e){}
+}
+/* 合体音だけは単音では BGM に埋もれるので、5度と1オクターブ上を重ねて厚みを出す。
+   立ち上がりでわずかに音程を上げると「進化した」と聞こえる。
+   基準の周波数（240 + 段階*52）は元のまま＝段階が上がるほど高くなる。 */
+function chime(base, dur, vol){
+  if(muted) return;
+  const ac = audio(); if(!ac) return;
+  try{
+    const t0 = ac.currentTime;
+    const PARTS = [[1, 1, 'triangle'], [1.5, .5, 'sine'], [2, .28, 'sine']];
+    for(const p of PARTS){
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = p[2];
+      o.frequency.setValueAtTime(base * p[0] * .985, t0);
+      o.frequency.linearRampToValueAtTime(base * p[0], t0 + .07);
+      g.gain.setValueAtTime(.0001, t0);
+      g.gain.linearRampToValueAtTime(vol * p[1], t0 + .012);
+      g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+      o.connect(g); g.connect(sfxBus);
+      o.start(t0); o.stop(t0 + dur + .02);
+    }
+  }catch(e){}
+}
+
+/* ───────── BGM：深海アンビエント（音源ファイルなし・全て手続き生成） ─────────
+   ドローン（水圧）＋ゆっくり移ろうパッド＋疎な旋律＋ソナー＋鯨のうなり。
+   潜るほど（山が育つほど）ローパスが閉じて暗く沈み、危険時に半音のきしみが混ざる。 */
+const Music = (function(){
+  const BGM_GAIN = 2.8;                       // スライダー値に掛ける全体倍率（最終段にリミッターあり）
+  let built = false, on = true, vol = .8, playing = false, timer = 0;
+  const lvl = () => vol * BGM_GAIN;
+  let master, lp, rev, dry, dl, droneGain, tenG;
+  let drone = [];
+  let tMel = 0, tPing = 0, tChord = 0, tMoan = 0, chordIdx = 0;
+  let depth = 0, danger = 0;
+
+  const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+  const SCALE  = [50,53,55,57,60,62,65,67,69,72];              // Dマイナー・ペンタトニック
+  const CHORDS = [[38,50,57,65],[34,46,53,62],[41,48,57,60],[43,50,58,62]];  // Dm → Bb → F → Gm
+  const DRONE_F = [36.71, 55.00, 73.42, 82.41];                // D1 / A1 / D2 / E2
+  const DRONE_A = [1, .5, .34, .2];
+
+  function makeIR(ac, dur, decay){
+    const len = Math.floor(ac.sampleRate * dur);
+    const buf = ac.createBuffer(2, len, ac.sampleRate);
+    for(let ch=0; ch<2; ch++){
+      const d = buf.getChannelData(ch);
+      for(let i=0; i<len; i++){
+        d[i] = (Math.random()*2 - 1) * Math.pow(1 - i/len, decay);
+      }
+    }
+    return buf;
+  }
+  function build(){
+    const ac = audio(); if(!ac) return false;
+    if(built) return true;
+    master = ac.createGain(); master.gain.value = 0;
+    // 最終段のリミッター：音量を上げてもピークで割れないように押さえる
+    const comp = ac.createDynamicsCompressor();
+    comp.threshold.value = -13; comp.knee.value = 12;
+    comp.ratio.value = 5;       comp.attack.value = .015; comp.release.value = .35;
+    master.connect(comp); comp.connect(ac.destination);
+    lp = ac.createBiquadFilter(); lp.type = 'lowpass';
+    lp.frequency.value = 2400; lp.Q.value = .5;
+    lp.connect(master);
+    rev = ac.createConvolver(); rev.buffer = makeIR(ac, 4.2, 2.2);
+    const wet = ac.createGain(); wet.gain.value = .9;
+    rev.connect(wet); wet.connect(lp);
+    dry = ac.createGain(); dry.gain.value = .85; dry.connect(lp);
+    // ソナー用のフィードバックディレイ
+    dl = ac.createDelay(1.5); dl.delayTime.value = .43;
+    const fb = ac.createGain(); fb.gain.value = .44;
+    dl.connect(fb); fb.connect(dl);
+    dl.connect(rev); dl.connect(dry);
+    // 水圧のドローン
+    droneGain = ac.createGain(); droneGain.gain.value = .11;
+    droneGain.connect(dry); droneGain.connect(rev);
+    DRONE_F.forEach((f, i) => {
+      const o = ac.createOscillator();
+      o.type = i === 0 ? 'triangle' : 'sine';
+      o.frequency.value = f * (1 + (i % 2 ? .0016 : -.0013));
+      const g = ac.createGain(); g.gain.value = DRONE_A[i];
+      o.connect(g); g.connect(droneGain);
+      o.start();
+      drone.push({o, g, f});
+    });
+    // ごくゆっくりした呼吸
+    const lfo = ac.createOscillator(); lfo.frequency.value = .052;
+    const lg = ac.createGain(); lg.gain.value = .04;
+    lfo.connect(lg); lg.connect(droneGain.gain); lfo.start();
+    // 危険時のきしみ（半音のうなり）
+    tenG = ac.createGain(); tenG.gain.value = 0;
+    tenG.connect(dry); tenG.connect(rev);
+    [233.08, 246.94].forEach(f => {
+      const o = ac.createOscillator(); o.type = 'sine';
+      o.frequency.value = f; o.connect(tenG); o.start();
+    });
+    built = true;
+    return true;
+  }
+  function voice(t, freq, dur, type, peak, atk, revAmt){
+    const ac = audio(); if(!ac) return;
+    const o = ac.createOscillator(); o.type = type; o.frequency.value = freq;
+    const g = ac.createGain(); g.gain.value = 0;
+    o.connect(g);
+    const w = ac.createGain(); w.gain.value = revAmt;
+    g.connect(w); w.connect(rev);
+    const d = ac.createGain(); d.gain.value = 1 - revAmt*.6;
+    g.connect(d); d.connect(dry);
+    g.gain.setValueAtTime(.0001, t);
+    g.gain.linearRampToValueAtTime(peak, t + atk);
+    g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.start(t); o.stop(t + dur + .1);
+  }
+  function chord(t){
+    const c = CHORDS[chordIdx % CHORDS.length];
+    chordIdx++;
+    c.forEach((m, i) => {
+      const f = mtof(m) * (1 + (Math.random()-.5)*.004);
+      voice(t, f, 15, i < 2 ? 'triangle' : 'sine', .038 - i*.005, 5, .7);
+    });
+  }
+  function melody(t){
+    const lowBias = Math.floor(depth * 3);                     // 深いほど低い音域に沈む
+    const idx = Math.max(0, Math.min(SCALE.length-1,
+                 Math.floor(Math.random() * (SCALE.length - lowBias))));
+    const f = mtof(SCALE[idx]);
+    voice(t, f, 5.5, 'sine', .06, .7, .85);
+    voice(t + .02, f*2, 3.2, 'sine', .016, .5, .9);            // 倍音のきらめき
+  }
+  function ping(t){
+    const ac = audio(); if(!ac) return;
+    const o = ac.createOscillator(); o.type = 'sine';
+    o.frequency.setValueAtTime(1180, t);
+    o.frequency.exponentialRampToValueAtTime(760, t + .16);
+    const g = ac.createGain(); g.gain.value = .0001;
+    g.gain.linearRampToValueAtTime(.10, t + .012);
+    g.gain.exponentialRampToValueAtTime(.0001, t + .3);
+    o.connect(g); g.connect(dl); g.connect(dry);
+    o.start(t); o.stop(t + .35);
+  }
+  function moan(t){
+    const ac = audio(); if(!ac) return;
+    const o = ac.createOscillator(); o.type = 'sawtooth';
+    const f0 = 74 + Math.random()*26;
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.linearRampToValueAtTime(f0*1.5, t + 1.8);
+    o.frequency.linearRampToValueAtTime(f0*.82, t + 4.4);
+    const bp = ac.createBiquadFilter(); bp.type = 'lowpass';
+    bp.frequency.value = 330; bp.Q.value = 3;
+    const g = ac.createGain(); g.gain.value = .0001;
+    g.gain.linearRampToValueAtTime(.045, t + 1.2);
+    g.gain.exponentialRampToValueAtTime(.0001, t + 4.6);
+    o.connect(bp); bp.connect(g); g.connect(rev); g.connect(dry);
+    o.start(t); o.stop(t + 4.8);
+  }
+  function tick(){
+    const ac = audio(); if(!ac || !playing) return;
+    const now = ac.currentTime;
+    if(now > tChord){ chord(now); tChord = now + 13 + Math.random()*4; }
+    if(now > tMel)  { melody(now); tMel = now + (4 + Math.random()*6) * (1 + depth*.9); }
+    if(now > tPing) { ping(now);  tPing = now + (9 + Math.random()*11) / (1 + danger*2); }
+    if(now > tMoan) { moan(now);  tMoan = now + 22 + Math.random()*30; }
+  }
+  return {
+    enable(v){
+      on = v;
+      if(!on){ this.stop(); return; }
+      if(!build()) return;
+      const ac = audio();
+      if(ac.state === 'suspended') ac.resume();
+      if(!playing){
+        playing = true;
+        const t = ac.currentTime;
+        master.gain.cancelScheduledValues(t);
+        master.gain.setValueAtTime(master.gain.value, t);
+        master.gain.linearRampToValueAtTime(lvl(), t + 5);
+        tChord = t + .4; tMel = t + 6; tPing = t + 11; tMoan = t + 26;
+        clearInterval(timer);
+        timer = setInterval(tick, 250);
+      }
+    },
+    stop(){
+      if(!built || !playing) return;
+      const ac = audio(), t = ac.currentTime;
+      playing = false;
+      clearInterval(timer);
+      master.gain.cancelScheduledValues(t);
+      master.gain.setValueAtTime(master.gain.value, t);
+      master.gain.linearRampToValueAtTime(0, t + 1.2);
+    },
+    isOn(){ return on; },
+    setVol(v){
+      vol = v;
+      if(built && playing){
+        const ac = audio();
+        master.gain.setTargetAtTime(lvl(), ac.currentTime, .3);
+      }
+    },
+    /* 深度と危険度で音色を動かす */
+    state(d, dg){
+      depth = d; danger = dg;
+      if(!built || !playing) return;
+      const ac = audio(), t = ac.currentTime;
+      lp.frequency.setTargetAtTime(2500 - 1780*d, t, 1.6);     // 潜るほど閉じる
+      droneGain.gain.setTargetAtTime(.10 + .13*d, t, 2.2);     // 水圧が増す
+      tenG.gain.setTargetAtTime(.05 * dg, t, .5);              // 危険で軋む
+    },
+    /* ゲームオーバー：一段沈んでフェードアウト */
+    dive(){
+      if(!built || !playing) return;
+      const ac = audio(), t = ac.currentTime;
+      playing = false;
+      clearInterval(timer);
+      for(const d of drone) d.o.frequency.setTargetAtTime(d.f*.55, t, 1.1);
+      tenG.gain.setTargetAtTime(0, t, .8);
+      master.gain.setTargetAtTime(0, t, 1.3);
+    },
+    /* リセット：浮上して再開 */
+    surface(){
+      if(!built) return;
+      const ac = audio(), t = ac.currentTime;
+      for(const d of drone) d.o.frequency.setTargetAtTime(d.f, t, .8);
+      if(on && !playing){
+        playing = true;
+        master.gain.cancelScheduledValues(t);
+        master.gain.setValueAtTime(master.gain.value, t);
+        master.gain.linearRampToValueAtTime(lvl(), t + 3);
+        tChord = t + .3; tMel = t + 5; tPing = t + 9; tMoan = t + 24;
+        clearInterval(timer);
+        timer = setInterval(tick, 250);
+      }
+    }
+  };
+})();
+
+/* ───────── 入力 ───────── */
+let dragging = false;
+let aimL = false, aimR = false;      // 矢印キーを押している最中かどうか
+function localX(e){
+  const rc = cv.getBoundingClientRect();
+  return (e.clientX - rc.left) / rc.width * W;
+}
+function clampAim(){
+  const r = held ? TIERS[held.tier].r : 20;
+  aim = Math.max(r+3, Math.min(W-r-3, aim));
+}
+function firstGesture(){
+  if(Music.isOn()) Music.enable(true);   // 自動再生制限があるので最初の操作で始める
+}
+cv.addEventListener('pointerdown', e=>{
+  firstGesture();
+  if(over) return;
+  cv.setPointerCapture(e.pointerId);
+  dragging = true; aim = localX(e); clampAim();
+});
+cv.addEventListener('pointermove', e=>{
+  if(over) return;
+  if(dragging || e.pointerType === 'mouse'){ aim = localX(e); clampAim(); }
+});
+cv.addEventListener('pointerup', ()=>{ dragging = false; drop(); });
+cv.addEventListener('pointercancel', ()=>{ dragging = false; });
+window.addEventListener('keydown', e=>{
+  if((e.target && e.target.tagName) === 'INPUT') return;
+  /* 矢印は「押されている間」だけを記録し、実際の移動は frame() で行う。
+     落下とやり直しは「1回押したら1回」でなければならないので、
+     OS のキー自動リピート（e.repeat）では動かさない。
+     とくに R は、2段階確認（3-4）がリピート2発で貫通してしまい、
+     押しっぱなしにするだけで進行中のゲームが消えていた。 */
+  if(e.key === 'ArrowLeft'){
+    e.preventDefault();
+    if(!e.repeat){ aim -= AIM_TAP; clampAim(); }
+    aimL = true;
+  }
+  else if(e.key === 'ArrowRight'){
+    e.preventDefault();
+    if(!e.repeat){ aim += AIM_TAP; clampAim(); }
+    aimR = true;
+  }
+  else if(e.key === ' ' || e.key === 'Spacebar'){
+    e.preventDefault();                       // リピート中も画面スクロールは止める
+    if(e.repeat) return;
+    firstGesture(); drop();
+  }
+  else if(e.key === 'r' || e.key === 'R'){
+    if(e.repeat) return;
+    askReset();
+  }
+});
+window.addEventListener('keyup', e=>{
+  if(e.key === 'ArrowLeft') aimL = false;
+  else if(e.key === 'ArrowRight') aimR = false;
+});
+/* 別の窓に切り替えるとキーを離した通知が届かないことがある。
+   押しっぱなし扱いのまま固まらないよう、フォーカスを失ったら必ず解除する */
+window.addEventListener('blur', ()=>{ aimL = aimR = false; });
+document.getElementById('retry').onclick = reset;   // ゲームオーバー時は確認不要
+/* 進行中の誤タップで水槽が消えないよう、2段階の確認を挟む */
+const btnReset = document.getElementById('reset');
+let armUntil = 0, armTimer = 0;
+function disarm(){
+  armUntil = 0; clearTimeout(armTimer);
+  btnReset.textContent = 'やり直す';
+  btnReset.classList.remove('warn');
+}
+function askReset(){
+  if(over || score === 0){ disarm(); reset(); return; }   // 失うものが無いときは即実行
+  if(Date.now() < armUntil){ disarm(); reset(); return; }
+  armUntil = Date.now() + 4000;
+  btnReset.textContent = '本当に？ もう一度押す';
+  btnReset.classList.add('warn');
+  clearTimeout(armTimer);
+  armTimer = setTimeout(disarm, 4000);
+}
+btnReset.onclick = askReset;
+/* 図鑑の消去も破壊的操作。3-4 と同じ2段階確認・控えめな見た目にそろえる。
+   通算記録なので、消すと二度と戻らない（やり直す より重い操作） */
+const btnDexReset = document.getElementById('dexReset');
+let dexArmUntil = 0, dexArmTimer = 0;
+function dexDisarm(){
+  dexArmUntil = 0; clearTimeout(dexArmTimer);
+  btnDexReset.textContent = '図鑑を消去';
+  btnDexReset.classList.remove('warn');
+}
+btnDexReset.onclick = ()=>{
+  if(dexMax < 0){ dexDisarm(); return; }                // 消すものが無い
+  if(Date.now() < dexArmUntil){
+    dexDisarm();
+    dexMax = -1; save();
+    dexOpen = -1;                                       // 開いていた解説も閉じる
+    dexShown = null;                                    // 次のフレームで描き直す
+                                                        // （-1 にすると dexMax と一致して描き直されない）
+    return;
+  }
+  dexArmUntil = Date.now() + 4000;
+  btnDexReset.textContent = '本当に？ もう一度押す';
+  btnDexReset.classList.add('warn');
+  clearTimeout(dexArmTimer);
+  dexArmTimer = setTimeout(dexDisarm, 4000);
+};
+const btnMute = document.getElementById('mute');
+btnMute.onclick = ()=>{
+  muted = !muted;
+  btnMute.textContent = muted ? '効果音 OFF' : '効果音 ON';
+  btnMute.classList.toggle('off', muted);
+};
+const btnBgm = document.getElementById('bgm');
+btnBgm.onclick = ()=>{
+  const next = !Music.isOn();
+  Music.enable(next);
+  btnBgm.textContent = next ? 'BGM ON' : 'BGM OFF';
+  btnBgm.classList.toggle('off', !next);
+};
+document.getElementById('bgmVol').addEventListener('input', e=>{
+  Music.setVol(parseFloat(e.target.value));
+});
+document.getElementById('sfxVol').addEventListener('input', e=>{
+  sfxVol = parseFloat(e.target.value);
+  /* まだ音を一度も鳴らしていないと AudioContext は存在しない。
+     その場合は値だけ覚えておき、audio() が作られるときに反映される */
+  if(AC && sfxBus) sfxBus.gain.setTargetAtTime(sfxVol * SFX_GAIN, AC.currentTime, .05);
+});
+
+function drop(){
+  if(over || !held || cooldown > 0) return;
+  balls.push(makeBall(held.tier, aim, HOLD_Y, 0, 0, 0));
+  /* 落とした種も図鑑に登録する。降ってくる5種は合体では作られないので、
+     ここで登録しないと「さんざん掴んで落としているのに未採集」になる */
+  if(held.tier > dexMax){ dexMax = held.tier; save(); }
+  beep(150, .09, 'sine', .06);
+  held = null; cooldown = COOLDOWN;
+}
+
+/* ───────── 物理 ───────── */
+function step(dt){
+  for(const b of balls){
+    const M = MATS[b.tier];
+    b.age += dt;
+    b.vy += PHYS.grav * dt;
+    const dg = Math.max(0, 1 - M.drag * dt);
+    b.vx *= dg; b.vy *= dg;
+    const sp = Math.hypot(b.vx, b.vy);
+    if(sp > MAXV){ b.vx *= MAXV/sp; b.vy *= MAXV/sp; }
+    if(b.w >  MAXW) b.w =  MAXW;
+    if(b.w < -MAXW) b.w = -MAXW;
+    b.x += b.vx * dt; b.y += b.vy * dt;
+    b.angle += b.w * dt;
+    b.w *= Math.max(0, 1 - (1 - M.roll) * 4.5 * dt);
+    if(sp < 14) b.vx *= (1 - 3.2*dt);
+    if(b.pop > 0) b.pop = Math.max(0, b.pop - dt*5);
+    b.sqV -= (b.sq*300 + b.sqV*13) * dt;
+    b.sq  += b.sqV * dt;
+    if(b.sq >  .32) b.sq =  .32;
+    if(b.sq < -.32) b.sq = -.32;
+  }
+  for(let k=0;k<ITER;k++){
+    for(let i=0;i<balls.length;i++){
+      walls(balls[i], k === 0);
+      for(let j=i+1;j<balls.length;j++) contact(balls[i], balls[j], k === 0);
+    }
+  }
+}
+function hit(b, vn, ang){
+  const amp = Math.min(1, Math.abs(vn)/620) * MATS[b.tier].sq;
+  if(amp > .02 && amp > Math.abs(b.sq)){ b.sqV -= amp*5.5; b.sqAng = ang; }
+  if(Math.abs(vn) > 340 && time - lastThud > .06){
+    lastThud = time;
+    beep(70 + (LAST - b.tier)*26, .09, 'sine', Math.min(.09, Math.abs(vn)/8000 + .02));
+  }
+}
+function contact(a, b, first){
+  let dx = b.x - a.x, dy = b.y - a.y;
+  let dist = Math.hypot(dx, dy);
+  if(dist === 0){ dx = .01; dist = .01; }
+  const overlap = a.r + b.r - dist;
+  if(overlap <= 0) return;
+  const nx = dx/dist, ny = dy/dist;
+  const inv = a.invM + b.invM;
+
+  const pen = Math.max(overlap - .25, 0) * .36 / inv;
+  a.x -= nx*pen*a.invM; a.y -= ny*pen*a.invM;
+  b.x += nx*pen*b.invM; b.y += ny*pen*b.invM;
+
+  const vn = (b.vx - a.vx)*nx + (b.vy - a.vy)*ny;
+  if(vn >= 0) return;
+
+  const MA = MATS[a.tier], MB = MATS[b.tier];
+  const bouncier = MA.e >= MB.e ? MA : MB;
+  const e = Math.abs(vn) > bouncier.thr ? bouncier.e : 0;
+  const fric = Math.sqrt(MA.fr * MB.fr);
+
+  const jn = -(1 + e) * vn / inv;
+  a.vx -= nx*jn*a.invM; a.vy -= ny*jn*a.invM;
+  b.vx += nx*jn*b.invM; b.vy += ny*jn*b.invM;
+
+  const tx = -ny, ty = nx;
+  const cvx = (b.vx + b.w*ny*b.r) - (a.vx + a.w*ny*a.r);
+  const cvy = (b.vy - b.w*nx*b.r) - (a.vy - a.w*nx*a.r);
+  const vt = cvx*tx + cvy*ty;
+  const kt = inv + a.r*a.r*a.invI + b.r*b.r*b.invI;
+  let jt = -vt / kt;
+  const lim = fric * jn;
+  if(jt >  lim) jt =  lim;
+  if(jt < -lim) jt = -lim;
+  a.vx -= tx*jt*a.invM; a.vy -= ty*jt*a.invM;
+  b.vx += tx*jt*b.invM; b.vy += ty*jt*b.invM;
+  a.w -= a.r*jt*a.invI;
+  b.w -= b.r*jt*b.invI;
+
+  if(first){
+    const ang = Math.atan2(ny, nx);
+    hit(a, vn * 2*b.m/(a.m+b.m), ang);
+    hit(b, vn * 2*a.m/(a.m+b.m), ang);
+  }
+}
+function walls(a, first){
+  const M = MATS[a.tier];
+  if(a.y + a.r > H){
+    a.y = H - a.r;
+    if(a.vy > 0){
+      const e = a.vy > M.thr ? M.e : 0;
+      if(first) hit(a, a.vy, Math.PI/2);
+      const jn = (1 + e) * a.vy / a.invM;
+      a.vy = -a.vy * e;
+      const vt = a.vx - a.w * a.r;
+      let jt = -vt / (a.invM + a.r*a.r*a.invI);
+      const lim = M.fr * jn;
+      if(jt >  lim) jt =  lim;
+      if(jt < -lim) jt = -lim;
+      a.vx += jt*a.invM;
+      a.w  -= a.r*jt*a.invI;
+    }else{
+      const vt = a.vx - a.w * a.r;
+      const jt = -vt / (a.invM + a.r*a.r*a.invI) * M.fr * 1.6;
+      a.vx += jt*a.invM;
+      a.w  -= a.r*jt*a.invI;
+    }
+  }
+  for(const s of [-1, 1]){
+    if(s < 0 ? (a.x - a.r >= 0) : (a.x + a.r <= W)) continue;
+    a.x = s < 0 ? a.r : W - a.r;
+    const vnw = s < 0 ? -a.vx : a.vx;
+    if(vnw > 0){
+      const e = vnw > M.thr ? M.e : 0;
+      if(first) hit(a, vnw, 0);
+      const jn = (1 + e) * vnw / a.invM;
+      a.vx = -a.vx * e;
+      const vt = a.vy + s * a.w * a.r;
+      let jt = -vt / (a.invM + a.r*a.r*a.invI);
+      const lim = M.fr * jn;
+      if(jt >  lim) jt =  lim;
+      if(jt < -lim) jt = -lim;
+      a.vy += jt*a.invM;
+      a.w  += s * a.r*jt*a.invI;
+    }
+  }
+}
+
+/* ───────── 合体 ───────── */
+function merges(){
+  for(let i=0;i<balls.length;i++){
+    const a = balls[i];
+    if(a.dead) continue;
+    for(let j=i+1;j<balls.length;j++){
+      const b = balls[j];
+      if(b.dead || b.tier !== a.tier) continue;
+      if(Math.hypot(b.x-a.x, b.y-a.y) > a.r + b.r) continue;
+      a.dead = b.dead = true;
+      const mx = (a.x+b.x)/2, my = (a.y+b.y)/2, tier = a.tier;
+      if(tier === LAST){
+        addScore(666, mx, my, 'ダイオウイカ消滅 +666');
+        inkBurst(mx, my);
+        beep(90, .7, 'sawtooth', .17);
+      }else{
+        const nb = makeBall(tier+1, mx, my, (a.vx+b.vx)/2, (a.vy+b.vy)/2 - 30, (a.angle+b.angle)/2);
+        nb.w = (a.w + b.w) * .35;
+        nb.pop = 1;
+        nb.sqV = -1.3 * MATS[tier+1].sq; nb.sqAng = Math.PI/2;
+        balls.push(nb);
+        maxTier = Math.max(maxTier, tier+1);
+        if(tier+1 > dexMax){ dexMax = tier+1; save(); }   // 通算の図鑑に登録
+        const pts = (tier+2)*(tier+3)/2;
+        addScore(pts, mx, my, '+' + pts);
+        ring(mx, my, TIERS[tier+1].r, TIERS[tier+1].c);
+        chime(240 + tier*52, .34, .13);
+        if(tier+1 === LAST){ inkBurst(mx, my); beep(160, .6, 'square', .14); }
+      }
+      break;
+    }
+  }
+  if(balls.some(b=>b.dead)) balls = balls.filter(b=>!b.dead);
+}
+function addScore(p, x, y, txt){
+  score += p;
+  if(score > best){ best = score; save(); }
+  parts.push({kind:'txt', x, y, vy:-52, life:.95, max:.95, txt});
+  paintUI();
+}
+function ring(x,y,r,c){
+  parts.push({kind:'ring', x, y, r, c, life:.42, max:.42});
+  for(let i=0;i<12;i++){
+    const a = Math.random()*6.28, s = 60+Math.random()*150;
+    parts.push({kind:'dot', x, y, vx:Math.cos(a)*s, vy:Math.sin(a)*s,
+                r:2+Math.random()*3, c, life:.5+Math.random()*.4, max:.9});
+  }
+}
+function inkBurst(x,y){
+  for(let i=0;i<40;i++){
+    const a = Math.random()*6.28, s = 40+Math.random()*260;
+    parts.push({kind:'ink', x, y, vx:Math.cos(a)*s, vy:Math.sin(a)*s,
+                r:4+Math.random()*13, life:.9+Math.random()*.7, max:1.6});
+  }
+}
+
+/* ───────── ゲームオーバー判定 ───────── */
+function checkOver(dt){
+  warn = 0;
+  for(const b of balls){
+    if(b.age > .7 && b.y - b.r < LINE && Math.abs(b.vy) < 60) b.danger += dt;
+    else b.danger = Math.max(0, b.danger - dt*2.2);
+    warn = Math.max(warn, b.danger);
+  }
+  if(warn > 1.7 && !over){
+    over = true;
+    document.getElementById('spNo').textContent = 'No.' + pad2(maxTier + 1);
+    document.getElementById('spName').textContent = TIERS[maxTier].n;
+    document.getElementById('spSci').textContent = SPEC[maxTier].sci;
+    document.getElementById('spDep').textContent = SPEC[maxTier].dep.toLocaleString() + ' m';
+    document.getElementById('spScore').textContent = score.toLocaleString();
+    document.getElementById('spDate').textContent =
+      new Date().toLocaleDateString('ja-JP', {year:'numeric', month:'2-digit', day:'2-digit'});
+    elOver.classList.add('on');
+    beep(120, .5, 'sine', .12);
+    Music.dive();
+  }
+}
+/* 山の高さと到達段階から「深度」を出す */
+function depthNow(){
+  let top = H;
+  for(const b of balls) if(b.y - b.r < top) top = b.y - b.r;
+  const fill = Math.max(0, Math.min(1, (H - top) / (H - LINE)));
+  return Math.min(1, Math.max(fill * .95, maxTier / LAST));
+}
+
+/* ───────── 生き物の描画 ───────── */
+function drawCreature(g, tier, x, y, r, angle, phase, t, sq, sqAng){
+  const T = TIERS[tier];
+  g.save();
+  g.translate(x, y);
+  if(sq){ g.rotate(sqAng); g.scale(1 - sq*.9, 1 + sq*.9); g.rotate(-sqAng); }
+  g.rotate(angle);
+  if(T.glow || T.boss){ g.shadowColor = T.c; g.shadowBlur = T.boss ? 26 : 16; }
+  g.strokeStyle = T.d;
+  g.lineWidth = Math.max(1, r*.055);
+  if(T.k === 'squid')      squid(g, r, T, t, phase);
+  else if(T.k === 'fish')  fish(g, r, T);
+  else if(T.k === 'shrimp')shrimp(g, r, T, .5);
+  else if(T.k === 'krill') shrimp(g, r, T, .34);
+  else                     plankton(g, r, T, t, phase);
+  g.restore();
+}
+function eyes(g, r, ex, ey, er){
+  g.shadowBlur = 0;
+  for(const s of [-1, 1]){
+    g.fillStyle = '#fff';
+    g.beginPath(); g.arc(s*ex, ey, er, 0, 6.2832); g.fill();
+    g.fillStyle = '#12222c';
+    g.beginPath(); g.arc(s*ex + er*.14, ey + er*.1, er*.52, 0, 6.2832); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.9)';
+    g.beginPath(); g.arc(s*ex - er*.3, ey - er*.32, er*.2, 0, 6.2832); g.fill();
+  }
+}
+function squid(g, r, T, t, ph){
+  const S = T.sh;
+  const L = r * S.ml;          // 胴（マントル）の長さ
+  const w = r * S.mw;          // 胴の半幅
+  const fs = S.finSz;
+
+  /* ── ヒレ：形で段階を見分けられるように4種類 ── */
+  g.save();
+  g.fillStyle = T.d; g.globalAlpha = .88;
+  if(S.fin === 'skirt'){                      // コウイカ・アオリイカ：胴の全長を走るフリル
+    for(const q of [-1,1]){
+      g.beginPath();
+      g.moveTo(q*w*.84, -L*.9);
+      g.quadraticCurveTo(q*w*(1 + .55*fs), -L*.22, q*w*.92, r*.3);
+      g.quadraticCurveTo(q*w*.78, r*.02, q*w*.8, -L*.5);
+      g.closePath(); g.fill();
+    }
+  }else if(S.fin === 'diamond'){              // ソデイカ：袖のような巨大な菱形
+    g.beginPath();
+    g.moveTo(0, -L*1.02);
+    g.quadraticCurveTo( w*1.15*fs, -L*.56, 0, -L*.02);
+    g.quadraticCurveTo(-w*1.15*fs, -L*.56, 0, -L*1.02);
+    g.closePath(); g.fill();
+  }else if(S.fin === 'lance'){                // ヤリイカ：槍先のように細く長い
+    for(const q of [-1,1]){
+      g.beginPath();
+      g.moveTo(q*w*.2, -L*.99);
+      g.quadraticCurveTo(q*w*1.7*fs, -L*.62, q*w*.6, -L*.1);
+      g.quadraticCurveTo(q*w*.45, -L*.42, q*w*.18, -L*.72);
+      g.closePath(); g.fill();
+    }
+  }else if(S.fin === 'round'){                // ホタルイカ：先端の丸い小ヒレ
+    for(const q of [-1,1]){
+      g.beginPath();
+      g.ellipse(q*w*.92*fs, -L*.6, w*.6*fs, L*.28*fs, q*.55, 0, 6.2832);
+      g.fill();
+    }
+  }else{                                      // tri：三角の標準形
+    for(const q of [-1,1]){
+      g.beginPath();
+      g.moveTo(q*w*.18, -L*.97);
+      g.quadraticCurveTo(q*w*1.5*fs, -L*.62, q*w*1.12*fs, -L*.28);
+      g.quadraticCurveTo(q*w*.7, -L*.3, q*w*.22, -L*.5);
+      g.closePath(); g.fill();
+    }
+  }
+  g.restore();
+
+  /* ── 腕と触腕：本数・長さ・太さも段階ごとに違う ── */
+  g.save();
+  g.strokeStyle = T.d; g.lineCap = 'round';
+  const n = S.arms, half = (n - 1) / 2;
+  for(let i=0;i<n;i++){
+    const o = half === 0 ? 0 : (i - half) / half;         // -1 〜 1
+    const long = S.club && Math.abs(o) > .99;
+    const bx = o * w * .5, by = r*.24;
+    const wig = Math.sin(t*2.6 + ph + o*2.2) * r*.13;
+    const ex = bx*1.8 + wig;
+    const ey = r * S.armLen * (long ? 1.22 : .95);
+    g.lineWidth = r * S.armW * (long ? .78 : 1);
+    g.beginPath();
+    g.moveTo(bx, by);
+    g.quadraticCurveTo(bx*1.5 + wig*.5, (by + ey)/2, ex, ey);
+    g.stroke();
+    if(long){                                            // 触腕の先の膨らみ（掌部）
+      g.fillStyle = T.d;
+      g.beginPath(); g.ellipse(ex, ey, r*.09, r*.15, wig*.02, 0, 6.2832); g.fill();
+      if(S.sucker){
+        g.fillStyle = T.c;
+        for(let k=-1;k<=1;k++){
+          g.beginPath(); g.arc(ex, ey + k*r*.055, r*.026, 0, 6.2832); g.fill();
+        }
+      }
+    }
+    if(S.photo){                                         // ホタルイカの発光器
+      g.save();
+      g.shadowColor = T.c; g.shadowBlur = r*.4;
+      g.fillStyle = '#ffffff';
+      g.beginPath(); g.arc(ex, ey, r*.055, 0, 6.2832); g.fill();
+      g.restore();
+    }
+  }
+  g.restore();
+
+  /* ── 胴 ── */
+  const grad = g.createLinearGradient(0, -L, 0, r*.5);
+  grad.addColorStop(0, '#ffffff');
+  grad.addColorStop(.3, T.c);
+  grad.addColorStop(1, T.d);
+  g.fillStyle = grad;
+  g.beginPath();
+  g.moveTo(0, -L);
+  g.bezierCurveTo(w*1.1, -L*.55, w*1.02, r*.02, w*.8, r*.28);
+  g.quadraticCurveTo(0, r*.48, -w*.8, r*.28);
+  g.bezierCurveTo(-w*1.02, r*.02, -w*1.1, -L*.55, 0, -L);
+  g.closePath(); g.fill();
+  g.shadowBlur = 0;
+
+  /* ── 横縞（コウイカほど強く） ── */
+  if(S.stripe){
+    g.save();
+    g.globalAlpha = .12 + .06*S.stripe;
+    g.strokeStyle = T.d; g.lineWidth = r*.05;
+    for(let i=0;i<S.stripe;i++){
+      const yy = -L*.72 + i*(L*.78/S.stripe);
+      g.beginPath();
+      g.moveTo(-w*.6, yy); g.quadraticCurveTo(0, yy + r*.09, w*.6, yy);
+      g.stroke();
+    }
+    g.restore();
+  }
+  eyes(g, r, w*.54, r*.06, r*S.eye);
+}
+function fish(g, r, T){
+  g.save();
+  g.fillStyle = T.d;
+  g.beginPath();
+  g.moveTo(-r*.62, 0);
+  g.lineTo(-r*1.05, -r*.42); g.lineTo(-r*.98, 0); g.lineTo(-r*1.05, r*.42);
+  g.closePath(); g.fill();
+  g.beginPath();
+  g.moveTo(-r*.1, -r*.5); g.lineTo(r*.2, -r*.92); g.lineTo(r*.34, -r*.42);
+  g.closePath(); g.fill();
+  g.restore();
+  const grad = g.createLinearGradient(0, -r*.6, 0, r*.6);
+  grad.addColorStop(0, '#ffffff'); grad.addColorStop(.45, T.c); grad.addColorStop(1, T.d);
+  g.fillStyle = grad;
+  g.beginPath(); g.ellipse(0, 0, r*.95, r*.6, 0, 0, 6.2832); g.fill();
+  g.save();
+  g.globalAlpha = .35; g.strokeStyle = T.d; g.lineWidth = r*.06;
+  g.beginPath(); g.moveTo(-r*.6, r*.04); g.quadraticCurveTo(0, -r*.1, r*.62, r*.02); g.stroke();
+  g.restore();
+  g.shadowBlur = 0;
+  g.fillStyle = '#fff';
+  g.beginPath(); g.arc(r*.5, -r*.14, r*.17, 0, 6.2832); g.fill();
+  g.fillStyle = '#12222c';
+  g.beginPath(); g.arc(r*.54, -r*.12, r*.09, 0, 6.2832); g.fill();
+}
+function shrimp(g, r, T, thick){
+  g.save();
+  g.lineCap = 'round';
+  g.strokeStyle = T.c; g.lineWidth = r*thick*2;
+  g.beginPath(); g.arc(0, r*.18, r*.6, Math.PI*1.12, Math.PI*1.88); g.stroke();
+  g.strokeStyle = T.d; g.lineWidth = r*.07;
+  for(let i=0;i<4;i++){
+    const a = Math.PI*1.2 + i*.16;
+    g.beginPath();
+    g.moveTo(Math.cos(a)*r*.38, r*.18 + Math.sin(a)*r*.38);
+    g.lineTo(Math.cos(a)*r*.82, r*.18 + Math.sin(a)*r*.82);
+    g.stroke();
+  }
+  g.fillStyle = T.d; g.globalAlpha = .85;
+  g.beginPath();
+  g.moveTo(-r*.55, -r*.28);
+  g.lineTo(-r*1.0, -r*.62); g.lineTo(-r*.9, -r*.1); g.closePath(); g.fill();
+  g.globalAlpha = 1;
+  g.strokeStyle = T.d; g.lineWidth = r*.05;
+  g.beginPath(); g.moveTo(r*.58, -r*.2); g.quadraticCurveTo(r*1.0, -r*.1, r*1.0, r*.34); g.stroke();
+  g.beginPath(); g.moveTo(r*.56, -r*.1); g.quadraticCurveTo(r*.95, r*.16, r*.7, r*.6); g.stroke();
+  g.restore();
+  g.shadowBlur = 0;
+  g.fillStyle = '#fff';
+  g.beginPath(); g.arc(r*.5, -r*.1, r*.15, 0, 6.2832); g.fill();
+  g.fillStyle = '#12222c';
+  g.beginPath(); g.arc(r*.52, -r*.08, r*.08, 0, 6.2832); g.fill();
+}
+function plankton(g, r, T, t, ph){
+  g.save();
+  g.strokeStyle = T.d; g.lineWidth = r*.09; g.lineCap = 'round';
+  for(let i=0;i<9;i++){
+    const a = i/9*6.2832 + Math.sin(t*3+ph)*.12;
+    g.beginPath();
+    g.moveTo(Math.cos(a)*r*.68, Math.sin(a)*r*.68);
+    g.lineTo(Math.cos(a)*r, Math.sin(a)*r);
+    g.stroke();
+  }
+  g.restore();
+  const grad = g.createRadialGradient(-r*.2, -r*.25, r*.1, 0, 0, r*.8);
+  grad.addColorStop(0, '#ffffff'); grad.addColorStop(1, T.c);
+  g.fillStyle = grad;
+  g.beginPath(); g.arc(0, 0, r*.72, 0, 6.2832); g.fill();
+  g.shadowBlur = 0;
+  g.fillStyle = '#fff';
+  g.beginPath(); g.arc(0, -r*.05, r*.3, 0, 6.2832); g.fill();
+  g.fillStyle = '#12222c';
+  g.beginPath(); g.arc(r*.05, 0, r*.16, 0, 6.2832); g.fill();
+}
+
+/* ───────── 背景・演出 ───────── */
+for(let i=0;i<26;i++){
+  bubbles.push({x:Math.random()*W, y:Math.random()*H, r:1+Math.random()*2.6,
+                s:12+Math.random()*26, w:Math.random()*6.28});
+}
+function drawBack(dt){
+  ctx.save();
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, 'rgba(90,220,240,.10)');
+  g.addColorStop(.5, 'rgba(20,90,130,.04)');
+  g.addColorStop(1, 'rgba(0,0,0,.28)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.globalAlpha = .07; ctx.fillStyle = '#bff6ff';
+  for(let i=0;i<3;i++){
+    const x = 40 + i*120 + Math.sin(time*.3 + i)*16;
+    ctx.beginPath();
+    ctx.moveTo(x, 0); ctx.lineTo(x+30, 0); ctx.lineTo(x+96, H); ctx.lineTo(x+34, H);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+  ctx.save();
+  ctx.strokeStyle = 'rgba(150,220,235,.16)';
+  ctx.fillStyle = 'rgba(150,220,235,.35)';
+  ctx.font = '8px ui-monospace, monospace';
+  ctx.lineWidth = 1;
+  for(let d=0; d<=8; d++){
+    const y = LINE + d*((H-LINE)/8);
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(d%2 ? 5 : 10, y); ctx.stroke();
+    if(d%2===0 && d>0) ctx.fillText((d*125)+'m', 13, y+3);
+  }
+  ctx.restore();
+  ctx.save();
+  ctx.fillStyle = 'rgba(200,245,255,.22)';
+  for(const b of bubbles){
+    b.y -= b.s*dt; b.w += dt*2;
+    if(b.y < -5){ b.y = H + 5; b.x = Math.random()*W; }
+    ctx.beginPath(); ctx.arc(b.x + Math.sin(b.w)*5, b.y, b.r, 0, 6.2832); ctx.fill();
+  }
+  ctx.restore();
+}
+function drawLine(){
+  const hot = Math.min(1, warn/1.7);
+  ctx.save();
+  ctx.setLineDash([7, 7]);
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = hot > .02
+    ? 'rgba(255,' + Math.round(150-110*hot) + ',' + Math.round(120-90*hot) + ',' + (.5+.5*hot) + ')'
+    : 'rgba(120,230,240,.45)';
+  ctx.beginPath(); ctx.moveTo(0, LINE); ctx.lineTo(W, LINE); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.font = '9px ui-monospace, monospace';
+  ctx.fillStyle = ctx.strokeStyle;
+  ctx.fillText('水面 / SURFACE', 8, LINE - 6);
+  if(hot > .02){
+    const g = ctx.createLinearGradient(0, LINE, 0, LINE + 70);
+    g.addColorStop(0, 'rgba(255,90,60,' + (.3*hot) + ')');
+    g.addColorStop(1, 'rgba(255,90,60,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, LINE, W, 70);
+  }
+  ctx.restore();
+}
+function drawParts(dt){
+  for(const p of parts){
+    p.life -= dt;
+    if(p.kind === 'dot' || p.kind === 'ink'){
+      p.x += p.vx*dt; p.y += p.vy*dt;
+      p.vx *= .95; p.vy = p.vy*.95 + (p.kind==='ink' ? 30*dt : 240*dt);
+    }
+    if(p.kind === 'txt') p.y += p.vy*dt;
+  }
+  parts = parts.filter(p=>p.life > 0);
+  ctx.save();
+  for(const p of parts){
+    const a = Math.max(0, p.life/p.max);
+    if(p.kind === 'ring'){
+      ctx.globalAlpha = a*.8;
+      ctx.strokeStyle = p.c; ctx.lineWidth = 3*a + 1;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r*(1 + (1-a)*.85), 0, 6.2832); ctx.stroke();
+    }else if(p.kind === 'ink'){
+      ctx.globalAlpha = a*.55;
+      ctx.fillStyle = '#1b0f2b';
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r*(1.4-a*.4), 0, 6.2832); ctx.fill();
+    }else if(p.kind === 'dot'){
+      ctx.globalAlpha = a;
+      ctx.fillStyle = p.c;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r*a, 0, 6.2832); ctx.fill();
+    }else{
+      ctx.globalAlpha = Math.min(1, a*1.6);
+      ctx.font = 'bold 15px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#fff';
+      ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.lineWidth = 3;
+      ctx.strokeText(p.txt, p.x, p.y); ctx.fillText(p.txt, p.x, p.y);
+      ctx.textAlign = 'left';
+    }
+  }
+  ctx.restore();
+}
+function drawHeld(){
+  if(!held) return;
+  const r = TIERS[held.tier].r;
+  ctx.save();
+  ctx.globalAlpha = .3;
+  ctx.setLineDash([3, 6]);
+  ctx.strokeStyle = '#8ff0ea'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(aim, HOLD_Y + r); ctx.lineTo(aim, H); ctx.stroke();
+  ctx.restore();
+  drawCreature(ctx, held.tier, aim, HOLD_Y + Math.sin(time*3)*2, r, Math.sin(time*1.4)*.1, 0, time, 0, 0);
+}
+function rrect(g, x, y, w, h, r){
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y,     x + w, y + h, r);
+  g.arcTo(x + w, y + h, x,     y + h, r);
+  g.arcTo(x,     y + h, x,     y,     r);
+  g.arcTo(x,     y,     x + w, y,     r);
+  g.closePath();
+}
+/* 次のイカ：水槽の右上で待機（生き物の背面に描くので、落下中のイカは手前を通る） */
+function drawNextPanel(){
+  const pw = 68, ph = 66, px = W - pw - 10, py = 9;
+  const pop = nextPop;
+  ctx.save();
+  rrect(ctx, px, py, pw, ph, 11);
+  const g = ctx.createLinearGradient(px, py, px, py + ph);
+  g.addColorStop(0, 'rgba(12,44,64,.72)');
+  g.addColorStop(1, 'rgba(5,20,30,.62)');
+  ctx.fillStyle = g; ctx.fill();
+  ctx.strokeStyle = 'rgba(120,215,235,' + (.26 + .5*pop) + ')';
+  ctx.lineWidth = 1 + pop;
+  ctx.stroke();
+  ctx.font = '7px ui-monospace, monospace';
+  ctx.fillStyle = 'rgba(150,220,235,' + (.7 + .3*pop) + ')';
+  ctx.textAlign = 'center';
+  ctx.fillText('N E X T', px + pw/2, py + 13);
+  ctx.restore();
+
+  const r = Math.min(20, TIERS[nextTier].r * .62) * (1 + pop*.16);
+  drawCreature(ctx, nextTier, px + pw/2, py + ph/2 + 6, r,
+               Math.sin(time*1.1)*.13, 3, time, 0, 0);
+
+  ctx.save();
+  ctx.font = '8.5px "Hiragino Sans","Noto Sans JP",sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(238,230,211,' + (.75 + .25*pop) + ')';
+  ctx.fillText(TIERS[nextTier].n, px + pw/2, py + ph + 11);
+  ctx.restore();
+  ctx.textAlign = 'left';
+}
+let offCv = null, offCtx = null;
+function drawChain(){
+  const g = cctx, w = 720, h = 96, n = TIERS.length, step = w/n, cy = 44;
+  g.clearRect(0, 0, w, h);
+  /* 落ちてくる種と、合体でしか現れない種の境目。
+     位置は SPAWN_W.length から出しているので、出現段階を増減すれば線も追従する。
+     水面（デッドライン）と同じ破線にして「越える境目」という語彙を揃えている。
+     生き物より先に描くので、線は常に背面。 */
+  const bx = step * SPAWN_W.length;
+  g.save();
+  g.strokeStyle = 'rgba(120,215,235,.45)';
+  g.lineWidth = 2;                       // 表示は約半分に縮むので画面上は約1px
+  g.setLineDash([7, 7]);
+  g.beginPath();
+  g.moveTo(bx, 6); g.lineTo(bx, h - 4);
+  g.stroke();
+  g.restore();
+  if(!offCv){
+    offCv = document.createElement('canvas');
+    offCv.width = w; offCv.height = h;
+    offCtx = offCv.getContext('2d');
+  }
+  /* 未採集の種は黒いシルエットで（オフスクリーンでまとめて塗り替える）。
+     見るのは dexMax（通算）で、今回の到達段階ではない。図鑑パネルと表示が食い違うと
+     不具合に見えるため、この一覧と図鑑は必ず同じ基準で描く。 */
+  if(dexMax < n - 1){
+    offCtx.clearRect(0, 0, w, h);
+    for(let i = dexMax + 1; i < n; i++){
+      drawCreature(offCtx, i, step*(i+.5), cy, 16 + i*1.6, 0, i, time, 0, 0);
+    }
+    offCtx.globalCompositeOperation = 'source-atop';
+    offCtx.fillStyle = 'rgba(16,48,64,.9)';
+    offCtx.fillRect(0, 0, w, h);
+    offCtx.globalCompositeOperation = 'source-over';
+    g.drawImage(offCv, 0, 0);
+  }
+  /* 採集済みはそのままの色で */
+  for(let i = 0; i <= dexMax && i < n; i++){
+    drawCreature(g, i, step*(i+.5), cy, 16 + i*1.6, 0, i, time, 0, 0);
+  }
+  /* 標本番号 */
+  g.font = '14px ui-monospace, monospace';
+  g.textAlign = 'center';
+  for(let i = 0; i < n; i++){
+    g.fillStyle = i <= dexMax ? 'rgba(95,240,224,.9)' : 'rgba(127,163,181,.35)';
+    g.fillText(pad2(i+1), step*(i+.5), 88);
+  }
+  g.textAlign = 'left';
+}
+/* 図鑑：採集済みだけ名前と学名が開示される */
+let dexShown = null;   // -1 は「空の図鑑」を表す正当な値なので、初期値には使えない
+let dexOpen = -1;      // 解説を開いている段階。-1 は全部閉じている
+function drawDex(){
+  let rows = '';
+  for(let i = 0; i < TIERS.length; i++){
+    const got = i <= dexMax;
+    const open = got && dexOpen === i;
+    rows += '<tr class="' + (got ? 'got clk' : 'unk') + (open ? ' open' : '') + '"'
+          + (got ? ' data-i="' + i + '"' : '') + '>'
+          + '<td class="no num">' + pad2(i+1) + '</td>'
+          + '<td class="nm">' + (got ? TIERS[i].n : '―― 未採集 ――') + '</td>'
+          + '<td class="sci">' + (got ? SPEC[i].sci : '') + '</td>'
+          + '<td class="dep num">' + SPEC[i].dep + 'm</td></tr>';
+    if(open){
+      /* 採集深度（この水槽での配分）と実際の生息深度が食い違う種があるので、
+         隠さず並べて見せる。コウイカ・アオリイカは本来かなり浅い海の生き物 */
+      rows += '<tr class="det"><td></td><td colspan="3">'
+            + SPEC[i].desc
+            + '<div class="real"><b>実際の生息深度：</b>' + SPEC[i].real + '</div>'
+            + '</td></tr>';
+    }
+  }
+  elDex.innerHTML = '<table class="dex"><tbody>' + rows + '</tbody></table>';
+  elDexCount.textContent = (dexMax + 1) + ' / ' + TIERS.length;
+}
+/* 行をクリックで解説を開閉。一度に開くのは1つだけ（長い表を上下に探さなくてよいように）。
+   表は drawDex() が作り直すので、個々の行ではなく親で受ける */
+elDex.addEventListener('click', e=>{
+  const tr = e.target.closest('tr.clk');
+  if(!tr) return;
+  const i = +tr.dataset.i;
+  dexOpen = (dexOpen === i) ? -1 : i;
+  drawDex();
+});
+
+/* ───────── チューニングUI ───────── */
+function drawMatTable(){
+  const base = MATS[0].m;
+  let rows = '';
+  for(let i=0;i<TIERS.length;i++){
+    const m = MATS[i];
+    rows += '<tr><td>' + TIERS[i].n + '</td>'
+          + '<td class="num">×' + (m.m/base).toFixed(1) + '</td>'
+          + '<td class="num">' + m.e.toFixed(2) + '</td>'
+          + '<td class="num">' + m.fr.toFixed(2) + '</td>'
+          + '<td class="num">' + m.roll.toFixed(2) + '</td>'
+          + '<td class="num">' + m.drag.toFixed(1) + '</td></tr>';
+  }
+  elMatTable.innerHTML =
+    '<table class="mat"><thead><tr><th>段階</th><th>質量</th><th>反発</th><th>摩擦</th><th>転がり</th><th>抵抗</th></tr></thead><tbody>'
+    + rows + '</tbody></table>';
+}
+const SL = [
+  ['mix',  's_mix',  'v_mix',  v=>v.toFixed(2)],
+  ['restM','s_restM','v_restM',v=>v.toFixed(2)],
+  ['fricM','s_fricM','v_fricM',v=>v.toFixed(2)],
+  ['dragM','s_dragM','v_dragM',v=>v.toFixed(2)],
+  ['sqM',  's_sqM',  'v_sqM',  v=>v.toFixed(2)],
+  ['grav', 's_grav', 'v_grav', v=>Math.round(v)]
+];
+function syncSliders(){
+  for(const [key, sid, vid, fmt] of SL){
+    document.getElementById(sid).value = PHYS[key];
+    document.getElementById(vid).textContent = fmt(PHYS[key]);
+  }
+}
+for(const [key, sid, vid, fmt] of SL){
+  document.getElementById(sid).addEventListener('input', e=>{
+    PHYS[key] = parseFloat(e.target.value);
+    document.getElementById(vid).textContent = fmt(PHYS[key]);
+    document.querySelectorAll('#presets button').forEach(b=>b.classList.remove('on'));
+    buildMats();
+  });
+}
+document.querySelectorAll('#presets button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    Object.assign(PHYS, PRESETS[btn.dataset.p]);
+    syncSliders(); buildMats();
+    document.querySelectorAll('#presets button').forEach(b=>b.classList.remove('on'));
+    btn.classList.add('on');
+  });
+});
+syncSliders();
+buildMats();
+
+/* ───────── メインループ ───────── */
+let last = performance.now();
+function frame(now){
+  const dt = Math.min(.032, (now - last)/1000);
+  last = now; time += dt;
+
+  if(!over){
+    /* 狙いの移動。キーリピートではなく経過時間で動かすので、
+       押し始めから離すまで速さが変わらない */
+    const dir = (aimR ? 1 : 0) - (aimL ? 1 : 0);
+    if(dir){ aim += dir * AIM_SPEED * dt; clampAim(); }
+    for(let s=0;s<SUB;s++) step(dt/SUB);
+    merges();
+    checkOver(dt);
+    if(cooldown > 0){
+      cooldown -= dt;
+      if(cooldown <= 0){
+        held = {tier: nextTier};
+        nextTier = pickTier();
+        nextPop = 1;
+        clampAim();
+        paintUI();
+      }
+    }
+    if(time - lastState > .3){
+      lastState = time;
+      Music.state(depthNow(), Math.min(1, warn/1.7));
+    }
+  }
+
+  if(nextPop > 0) nextPop = Math.max(0, nextPop - dt*1.6);
+
+  ctx.clearRect(0, 0, W, H);
+  drawBack(dt);
+  drawLine();
+  drawNextPanel();
+  for(const b of balls){
+    const sc = 1 + b.pop*.22;
+    drawCreature(ctx, b.tier, b.x, b.y, b.r*sc, b.angle, b.phase, time, b.sq, b.sqAng);
+    if(b.danger > .35){
+      ctx.save();
+      ctx.globalAlpha = Math.min(.7, b.danger/1.7);
+      ctx.strokeStyle = '#ff5a3c'; ctx.lineWidth = 2;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.arc(b.x, b.y, b.r + 4, 0, 6.2832); ctx.stroke();
+      ctx.restore();
+    }
+  }
+  drawParts(dt);
+  drawHeld();
+  drawChain();
+  if(dexShown !== dexMax){ dexShown = dexMax; drawDex(); }
+
+  requestAnimationFrame(frame);
+}
+
+reset();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
