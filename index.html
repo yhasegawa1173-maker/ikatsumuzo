@@ -2,11 +2,10 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<!-- ホーム画面に追加したときアプリとして全画面で開くための指定 -->
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<!-- ホーム画面に追加したときアプリとして開くための指定 -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="イカツムゾ">
 <meta name="theme-color" content="#061420">
 <title>ウミデイカツムゾ</title>
@@ -154,11 +153,6 @@
   .over.on{display:flex}
   .over h2{margin:0 0 4px;font-size:16px;letter-spacing:.12em;color:var(--coral)}
   .over button{margin-top:10px;font-size:14px;padding:10px 20px;background:var(--coral);border-color:transparent;color:#20100b;font-weight:700}
-  /* ノッチやホームバーに重ならないようにする（対応端末のみ効く） */
-  @supports (padding: max(0px)){
-    body{ padding-top:max(10px, env(safe-area-inset-top));
-          padding-bottom:max(16px, env(safe-area-inset-bottom)); }
-  }
   @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
